@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Pulse Runner — Gamevesre</title>
+  <meta name="description" content="Pulse Runner: a one-button rhythm runner. Jump every spike in time with the beat. A Gamevesre browser game.">
+  <meta name="theme-color" content="#09090b">
+  <meta property="og:title" content="Pulse Runner">
+  <meta property="og:description" content="A one-button rhythm runner. Jump every spike in time with the beat.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.5' y='.5' width='31' height='31' rx='9' fill='%23111116' stroke='rgba(255,255,255,.18)'/%3E%3Cpath d='M22 11.5A8 8 0 1 0 22 20.5V16h-6' fill='none' stroke='%2300f0ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23.5' cy='9' r='2' fill='%23a855f7'/%3E%3C/svg%3E" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden; background: #09090b; color: #f4f4f5;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, Roboto, Arial, sans-serif;
+      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none;
+    }
+    canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none; cursor: pointer; }
+    .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 60%, transparent 55%, rgba(0,0,0,.55) 100%); }
+    .overlay {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: rgba(9, 9, 11, .66); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    }
+    .overlay[hidden] { display: none; }
+    .panel {
+      width: min(380px, 100%); padding: 28px 26px 26px; text-align: center;
+      background: #111116; border: 1px solid rgba(255,255,255,.12); border-radius: 20px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.6);
+    }
+    .panel .kicker { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; color: #00f0ff; margin: 0 0 10px; }
+    .panel h1 { margin: 0 0 10px; font-size: 1.9rem; letter-spacing: -.03em; line-height: 1.1; }
+    .panel p { margin: 0; color: #a1a1aa; font-size: 14.5px; line-height: 1.55; }
+    .stats[hidden], #newBest[hidden] { display: none; }
+    .stats { display: flex; justify-content: center; gap: 28px; margin: 18px 0 4px; }
+    .stats div { display: grid; gap: 2px; }
+    .stats b { font: 600 24px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: -.02em; }
+    .stats span { font: 500 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; color: #8d8d99; }
+    .stats .hi b { color: #a855f7; }
+    .badge-new { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 999px; font: 600 11px ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: #00f0ff; border: 1px solid rgba(0,240,255,.4); background: rgba(0,240,255,.1); }
+    #btn {
+      margin-top: 22px; height: 46px; padding: 0 30px; border: 0; border-radius: 999px; cursor: pointer;
+      background: #00f0ff; color: #00151a; font-weight: 600; font-size: 15px; font-family: inherit; transition: background .18s, transform .18s;
+    }
+    #btn:hover { background: #5cf6ff; }
+    #btn:active { transform: translateY(1px); }
+    #btn:focus-visible, #mute:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .hint { margin-top: 14px !important; font-size: 12px !important; color: #6f6f7b !important; }
+    #mute {
+      position: fixed; top: 12px; right: 12px; z-index: 5; width: 38px; height: 38px; padding: 0; margin: 0;
+      display: grid; place-items: center; cursor: pointer; color: #c7c7cf;
+      background: rgba(17,17,22,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 50%;
+      transition: border-color .18s, color .18s;
+    }
+    #mute:hover { color: #fff; border-color: rgba(255,255,255,.32); }
+    #mute svg { width: 18px; height: 18px; }
+    #mute .off { display: none; }
+    #mute.is-muted .on { display: none; }
+    #mute.is-muted .off { display: block; }
+    /* Small stages (phone portrait / landscape): compact menu card so nothing is clipped */
+    @media (max-height: 460px) {
+      .overlay { padding: 8px; }
+      .panel { padding: 14px 16px 14px; border-radius: 14px; }
+      .panel .kicker { margin-bottom: 4px; font-size: 10px; }
+      .panel h1 { font-size: 1.25rem; margin-bottom: 4px; }
+      .panel p { font-size: 12.5px; line-height: 1.4; }
+      .stats { gap: 22px; margin: 8px 0 0; }
+      .stats b { font-size: 18px; }
+      .badge-new { margin-top: 6px; padding: 2px 8px; font-size: 10px; }
+      #btn, button { margin-top: 10px; height: 38px; padding: 0 24px; font-size: 14px; }
+      .hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" tabindex="0" aria-label="Pulse Runner game area"></canvas>
+  <div class="vignette"></div>
+
+  <button id="mute" type="button" aria-label="Toggle sound" title="Sound (M)">
+    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
+  </button>
+
+  <div class="overlay" id="overlay">
+    <div class="panel" role="dialog" aria-live="polite">
+      <p class="kicker" id="kicker">Gamevesre</p>
+      <h1 id="title">Pulse Runner</h1>
+      <p id="sub">Jump each spike in time with the beat. Tap when a spike reaches the dashed line.</p>
+      <div class="stats" id="stats" hidden>
+        <div><b id="sScore">0</b><span>Score</span></div>
+        <div class="hi"><b id="sBest">0</b><span>Best</span></div>
+      </div>
+      <div id="newBest" hidden><span class="badge-new">New best</span></div>
+      <button id="btn" type="button">Start</button>
+      <p class="hint" id="hint">Space / ↑ / tap to jump · P pause · M mute</p>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Setup ---------- */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+  const ui = {
+    overlay: $('overlay'), kicker: $('kicker'), title: $('title'), sub: $('sub'), stats: $('stats'),
+    score: $('sScore'), best: $('sBest'), newBest: $('newBest'), btn: $('btn'), hint: $('hint'), mute: $('mute')
+  };
+
+  const CYAN = '#00f0ff', VIOLET = '#a855f7', PINK = '#ff4d6d';
+  const BEST_KEY = 'gamevesre:pulse-runner:best', MUTE_KEY = 'gamevesre:pulse-runner:mute';
+  const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  const AIR = 1.2;          // jump duration in beats (apex is AIR/2 after takeoff)
+  const START_BEAT = -1;    // short count-in
+  const FIRST_OBSTACLE = 5; // beat of the first spike
+
+  let best = 0, muted = false;
+  try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { /* storage blocked */ }
+  try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* storage blocked */ }
+
+  let W = 0, H = 0, DPR = 1;
+  let s = 30, groundY = 0, playerX = 0, ppb = 120;   // unit size, ground line, player x, pixels per beat
+  let state = 'ready';                               // ready | playing | paused | over
+  let last = 0;
+  const g = {};
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  /* ---------- Sizing ---------- */
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    s = clamp(Math.min(W, H) * 0.065, 20, 46);
+    groundY = H * (W < H ? 0.66 : 0.72);
+    playerX = Math.min(W * 0.22, 260);
+    ppb = 4.2 * s;
+  }
+
+  /* ---------- Audio (WebAudio synth, no files) ---------- */
+  let actx = null, master = null, noiseBuf = null;
+
+  function initAudio() {
+    if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      actx = new AC();
+      master = actx.createGain(); master.gain.value = 0.55; master.connect(actx.destination);
+      const len = Math.floor(actx.sampleRate * 0.3);
+      noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { actx = null; }
+  }
+
+  function tone(type, f0, f1, dur, vol, lowpass) {
+    if (!actx || muted) return;
+    const t = actx.currentTime;
+    const o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    gn.gain.setValueAtTime(vol, t);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (lowpass) {
+      const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass;
+      o.connect(f); f.connect(gn);
+    } else o.connect(gn);
+    gn.connect(master);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+
+  function hat(vol) {
+    if (!actx || muted) return;
+    const t = actx.currentTime;
+    const src = actx.createBufferSource(); src.buffer = noiseBuf;
+    const f = actx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7500;
+    const gn = actx.createGain();
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    src.connect(f); f.connect(gn); gn.connect(master);
+    src.start(t); src.stop(t + 0.06);
+  }
+
+  const ROOTS = [55, 55, 65.41, 49];    // A1 A1 C2 G1
+  const ARP = [1, 1.25, 1.5, 2];
+  const sfx = {
+    kick() { tone('sine', 150, 42, 0.16, 0.95); },
+    bass(f) { tone('sawtooth', f, f, 0.3, 0.22, 520); },
+    arp(f) { tone('triangle', f, f, 0.12, 0.06); },
+    jump() { tone('square', 420, 780, 0.11, 0.1, 3200); },
+    perfect() { tone('sine', 1320, 1760, 0.16, 0.14); },
+    die() { tone('sawtooth', 260, 40, 0.55, 0.32, 1200); }
+  };
+
+  /* One tick = half a beat. Called when the song clock crosses it. */
+  function onTick(k) {
+    const beat = k / 2, whole = k % 2 === 0;
+    const bar = Math.floor(beat / 4), idx = ((Math.floor(beat) % 4) + 4) % 4;
+    const root = ROOTS[((bar % 4) + 4) % 4];
+    if (whole) {
+      sfx.kick(); g.pulse = 1;
+      if (idx === 0 || idx === 2) sfx.bass(root);
+    } else {
+      hat(0.09);
+    }
+    if (g.level >= 1) sfx.arp(root * 8 * ARP[((k % 4) + 4) % 4]);
+  }
+
+  function setMuted(m) {
+    muted = m;
+    ui.mute.classList.toggle('is-muted', m);
+    ui.mute.setAttribute('aria-pressed', String(m));
+    try { localStorage.setItem(MUTE_KEY, m ? '1' : '0'); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- Round lifecycle ---------- */
+  function reset() {
+    Object.assign(g, {
+      beat: START_BEAT, bpm: 112, level: 0, score: 0, combo: 0, peak: 0, cleared: 0,
+      jump: false, jumpStart: 0, jy: 0, buf: null, obs: [], nextBeat: FIRST_OBSTACLE,
+      parts: [], pops: [], pulse: 0, flash: 0, dead: false, isRecord: false
+    });
+  }
+
+  function showOverlay(mode) {
+    ui.overlay.hidden = false;
+    ui.stats.hidden = mode !== 'over';
+    ui.newBest.hidden = true;
+    if (mode === 'ready') {
+      ui.kicker.textContent = 'Gamevesre'; ui.title.textContent = 'Pulse Runner';
+      ui.sub.textContent = 'Jump each spike in time with the beat. Tap when a spike reaches the dashed line.';
+      ui.btn.textContent = 'Start'; ui.hint.hidden = false;
+    } else if (mode === 'paused') {
+      ui.kicker.textContent = 'Paused'; ui.title.textContent = 'Hold the beat';
+      ui.sub.textContent = 'Your run is on hold.'; ui.btn.textContent = 'Resume'; ui.hint.hidden = false;
+    } else {
+      ui.kicker.textContent = 'Run over'; ui.title.textContent = 'Missed the beat';
+      ui.sub.textContent = 'Cleared ' + g.cleared + ' spikes · best combo ×' + g.peak + '.';
+      ui.score.textContent = Math.floor(g.score).toLocaleString();
+      ui.best.textContent = best.toLocaleString();
+      ui.newBest.hidden = !g.isRecord;
+      ui.btn.textContent = 'Play again'; ui.hint.hidden = true;
+    }
+    ui.btn.focus({ preventScroll: true });
+  }
+
+  function start() { initAudio(); reset(); state = 'playing'; ui.overlay.hidden = true; canvas.focus({ preventScroll: true }); }
+  function pause() { if (state === 'playing') { state = 'paused'; showOverlay('paused'); } }
+  function resume() { if (state === 'paused') { initAudio(); state = 'playing'; ui.overlay.hidden = true; canvas.focus({ preventScroll: true }); } }
+
+  function die() {
+    g.dead = true; g.flash = 0.25; sfx.die();
+    burst(playerX, groundY - g.jy - s * 0.4, PINK, 34, 320);
+    state = 'over';
+    const sc = Math.floor(g.score);
+    g.isRecord = sc > best;
+    if (g.isRecord) { best = sc; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* ignore */ } }
+    setTimeout(() => { if (state === 'over') showOverlay('over'); }, 550);
+  }
+
+  /* ---------- Level generation ---------- */
+  function makeObstacle(beat) {
+    const L = g.level, r = Math.random();
+    let kind;
+    if (L < 1) kind = 's1';
+    else if (L < 3) kind = r < 0.7 ? 's1' : r < 0.9 ? 'block' : 's2';
+    else if (L < 5) kind = r < 0.45 ? 's1' : r < 0.65 ? 'block' : r < 0.9 ? 's2' : 's3';
+    else kind = r < 0.3 ? 's1' : r < 0.5 ? 'block' : r < 0.8 ? 's2' : 's3';
+
+    let n = 1, hw, hh, dw;
+    if (kind === 'block') { hw = 0.54; hh = 1.0; dw = 1.2; }
+    else { n = +kind[1]; hw = n * 0.9 * 0.5 * 0.6; hh = 0.8; dw = n * 0.9; }
+    g.obs.push({ beat, kind, n, hw, hh, dw, grade: null, done: false });
+
+    const gaps = L < 2 ? [2, 3, 4, 3] : L < 5 ? [2, 2, 3, 4] : [2, 2, 2.5, 3];
+    g.nextBeat = beat + Math.max(pick(gaps), kind === 's3' ? 3 : 2);
+  }
+
+  /* ---------- Input actions ---------- */
+  function doJump() {
+    g.jump = true; g.jumpStart = g.beat; g.buf = null; sfx.jump();
+    // Grade against the nearest spike: the ideal press is AIR/2 beats before it arrives (apex over the spike).
+    let bestOb = null, bestD = 0.75;
+    for (const o of g.obs) {
+      if (o.grade) continue;
+      const d = Math.abs(g.beat - (o.beat - AIR / 2));
+      if (d < bestD) { bestD = d; bestOb = o; }
+    }
+    if (bestOb) {
+      bestOb.grade = bestD <= 0.12 ? 'perfect' : bestD <= 0.25 ? 'good' : 'ok';
+      if (bestOb.grade === 'perfect') { sfx.perfect(); pop('PERFECT', CYAN); }
+      else if (bestOb.grade === 'good') pop('GOOD', VIOLET);
+    }
+  }
+
+  function press() {
+    if (state !== 'playing') return;
+    if (!g.jump) doJump(); else g.buf = g.beat;   // buffer a press made just before landing
+  }
+
+  /* ---------- Effects ---------- */
+  function burst(x, y, col, n, speed) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = rand(40, speed);
+      g.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: rand(0.3, 0.8), max: 0.8, col, size: rand(1.5, 3.5) });
+    }
+  }
+  function pop(text, col) { g.pops.push({ x: playerX, y: groundY - s * 4.7, text, col, life: 0.7, max: 0.7 }); }
+
+  function updateFx(dt) {
+    for (let i = g.parts.length - 1; i >= 0; i--) {
+      const q = g.parts[i];
+      q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 520 * dt;
+      if (q.life <= 0) g.parts.splice(i, 1);
+    }
+    for (let i = g.pops.length - 1; i >= 0; i--) {
+      const p = g.pops[i];
+      p.life -= dt; p.y -= 26 * dt;
+      if (p.life <= 0) g.pops.splice(i, 1);
+    }
+    g.pulse = Math.max(0, g.pulse - dt * 3.2);
+    if (g.flash > 0) g.flash -= dt;
+  }
+
+  /* ---------- Update ---------- */
+  function update(dt) {
+    const prev = g.beat;
+    g.level = Math.min(8, Math.floor(Math.max(0, g.beat) / 16));
+    g.bpm = 112 + g.level * 4;
+    g.beat += dt * g.bpm / 60;
+
+    for (let k = Math.floor(prev * 2) + 1; k <= Math.floor(g.beat * 2); k++) onTick(k);
+
+    // Jump arc: 3 units high, lasting AIR beats
+    if (g.jump) {
+      const t = (g.beat - g.jumpStart) / AIR;
+      if (t >= 1) {
+        g.jump = false; g.jy = 0;
+        burst(playerX, groundY, CYAN, 8, 140);
+        if (g.buf !== null && g.beat - g.buf < 0.15) doJump();
+        g.buf = null;
+      } else g.jy = 12 * s * t * (1 - t);
+    }
+
+    // Spawn ahead of the screen edge
+    const look = (W - playerX) / ppb + 1.5;
+    while (g.nextBeat < g.beat + look) makeObstacle(g.nextBeat);
+
+    // Obstacles
+    const pw = 0.32 * s;
+    for (let i = g.obs.length - 1; i >= 0; i--) {
+      const o = g.obs[i];
+      const ox = playerX + (o.beat - g.beat) * ppb;
+      if (Math.abs(ox - playerX) < o.hw * s + pw && g.jy < o.hh * s) { die(); return; }
+      if (!o.done && ox + o.hw * s < playerX - pw) {
+        o.done = true; g.cleared++;
+        if (o.grade === 'perfect' || o.grade === 'good') { g.combo++; g.peak = Math.max(g.peak, g.combo); }
+        else g.combo = 0;
+        const base = o.grade === 'perfect' ? 100 : o.grade === 'good' ? 60 : 25;
+        g.score += base * Math.min(5, 1 + Math.floor(g.combo / 4));
+      }
+      if (ox < -s * 4) g.obs.splice(i, 1);
+    }
+
+    // Trail while running
+    if (!g.jump && Math.random() < dt * 40) g.parts.push({ x: playerX - 0.4 * s, y: groundY - 2, vx: rand(-90, -40), vy: rand(-50, -10), life: 0.3, max: 0.3, col: CYAN, size: 2 });
+    updateFx(dt);
+  }
+
+  /* ---------- Render ---------- */
+  function drawBackground() {
+    ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, W, H);
+    if (g.pulse > 0) {
+      const r = Math.max(W, H) * 0.6;
+      const gr = ctx.createRadialGradient(playerX, groundY, 0, playerX, groundY, r);
+      gr.addColorStop(0, `rgba(0,240,255,${0.16 * g.pulse})`); gr.addColorStop(1, 'rgba(0,240,255,0)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    }
+    // Beat lines scroll with the song so the tempo is visible
+    const first = Math.floor(g.beat - playerX / ppb) - 1, lastB = Math.ceil(g.beat + (W - playerX) / ppb) + 1;
+    for (let b = first; b <= lastB; b++) {
+      const x = playerX + (b - g.beat) * ppb;
+      ctx.strokeStyle = b % 4 === 0 ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, groundY); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.beginPath();
+    for (let i = 1; i < 6; i++) { const y = groundY - i * s * 1.6; if (y > 0) { ctx.moveTo(0, y); ctx.lineTo(W, y); } }
+    ctx.stroke();
+
+    // Ground
+    ctx.fillStyle = 'rgba(255,255,255,0.025)'; ctx.fillRect(0, groundY, W, H - groundY);
+    ctx.save(); ctx.shadowColor = CYAN; ctx.shadowBlur = 12 + 14 * g.pulse; ctx.strokeStyle = CYAN; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke(); ctx.restore();
+    // Ticks under the ground
+    ctx.strokeStyle = 'rgba(0,240,255,0.35)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let b = first; b <= lastB; b++) { const x = playerX + (b - g.beat) * ppb; ctx.moveTo(x, groundY + 4); ctx.lineTo(x, groundY + (b % 4 === 0 ? 16 : 10)); }
+    ctx.stroke();
+    // Faint "jump here" marker: press when a spike reaches this line
+    const mx = playerX + (AIR / 2) * ppb;
+    ctx.strokeStyle = 'rgba(168,85,247,0.28)'; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(mx, groundY - s * 2.2); ctx.lineTo(mx, groundY); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function drawObstacle(o) {
+    const ox = playerX + (o.beat - g.beat) * ppb;
+    if (ox < -s * 4 || ox > W + s * 4) return;
+    ctx.save(); ctx.shadowColor = VIOLET; ctx.shadowBlur = 14; ctx.fillStyle = VIOLET; ctx.strokeStyle = '#d8b4fe'; ctx.lineWidth = 1.5;
+    if (o.kind === 'block') {
+      const w = o.dw * s, h = 1.0 * s;
+      ctx.fillStyle = 'rgba(168,85,247,0.28)'; ctx.fillRect(ox - w / 2, groundY - h, w, h); ctx.strokeRect(ox - w / 2, groundY - h, w, h);
+    } else {
+      const sw = 0.9 * s, x0 = ox - o.n * sw / 2;
+      for (let i = 0; i < o.n; i++) {
+        const x = x0 + i * sw;
+        ctx.beginPath(); ctx.moveTo(x, groundY); ctx.lineTo(x + sw / 2, groundY - 0.9 * s); ctx.lineTo(x + sw, groundY); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    const t = g.jump ? clamp((g.beat - g.jumpStart) / AIR, 0, 1) : 0;
+    const size = 0.9 * s;
+    ctx.save(); ctx.translate(playerX, groundY - g.jy - size / 2); ctx.rotate(t * Math.PI / 2);
+    ctx.shadowColor = CYAN; ctx.shadowBlur = 18 + 10 * g.pulse; ctx.fillStyle = CYAN;
+    ctx.fillRect(-size / 2, -size / 2, size, size);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#09090b'; ctx.fillRect(-size * 0.22, -size * 0.22, size * 0.44, size * 0.44);
+    ctx.restore();
+    // Shadow on the ground while airborne
+    if (g.jy > 0) { ctx.fillStyle = `rgba(0,240,255,${0.25 * (1 - g.jy / (3 * s))})`; ctx.beginPath(); ctx.ellipse(playerX, groundY + 2, size * 0.5, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  function drawHUD() {
+    const pad = 16, u = clamp(s / 30, 0.8, 1.3);
+    ctx.save(); ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    ctx.font = `600 ${Math.round(26 * u)}px ${MONO}`; ctx.fillStyle = '#f4f4f5';
+    ctx.fillText(String(Math.floor(g.score)).padStart(6, '0'), pad, pad);
+    ctx.font = `500 ${Math.round(12 * u)}px ${MONO}`; ctx.fillStyle = '#8d8d99';
+    ctx.fillText('BEST ' + best + '  ·  ' + g.bpm + ' BPM', pad, pad + 32 * u);
+    if (g.combo > 1) {
+      ctx.font = `600 ${Math.round(18 * u)}px ${MONO}`; ctx.fillStyle = VIOLET;
+      ctx.fillText('COMBO ' + g.combo + (g.combo >= 4 ? '  ×' + Math.min(5, 1 + Math.floor(g.combo / 4)) : ''), pad, pad + 54 * u);
+    }
+    ctx.restore();
+  }
+
+  function drawFx() {
+    for (const q of g.parts) {
+      ctx.globalAlpha = clamp(q.life / q.max, 0, 1); ctx.fillStyle = q.col;
+      ctx.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size);
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const p of g.pops) {
+      ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.col;
+      ctx.font = `600 ${Math.round(14 * clamp(s / 30, 0.8, 1.3))}px ${MONO}`;
+      ctx.fillText(p.text, p.x, p.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function draw() {
+    drawBackground();
+    g.obs.forEach(drawObstacle);
+    if (!g.dead) drawPlayer();
+    drawFx();
+    if (state !== 'ready') drawHUD();
+    if (g.flash > 0) { ctx.fillStyle = `rgba(255,77,109,${clamp(g.flash / 0.25, 0, 1) * 0.2})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  /* ---------- Main loop ---------- */
+  function frame(t) {
+    const dt = Math.min(0.05, (t - last) / 1000 || 0);
+    last = t;
+    if (state === 'playing') update(dt);
+    else {
+      if (state === 'ready') g.beat += dt * 1.6;   // idle scroll behind the menu
+      updateFx(dt);
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- Input ---------- */
+  const JUMP_KEYS = { Space: 1, ArrowUp: 1, KeyW: 1 };
+
+  window.addEventListener('keydown', (e) => {
+    if (JUMP_KEYS[e.code]) {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (state === 'playing') press();
+      else if (state === 'paused') resume();
+      else if (!(state === 'over' && ui.overlay.hidden)) start();   // wait for the game-over card
+      return;
+    }
+    if (e.repeat) return;
+    if (e.code === 'Enter') { e.preventDefault(); if (state === 'paused') resume(); else if (state === 'ready' || (state === 'over' && !ui.overlay.hidden)) start(); }
+    else if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'playing') pause(); else if (state === 'paused') resume(); }
+    else if (e.code === 'KeyM') setMuted(!muted);
+  });
+
+  canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
+  ui.btn.addEventListener('click', () => { if (state === 'paused') resume(); else start(); });
+  ui.mute.addEventListener('click', () => { setMuted(!muted); ui.mute.blur(); canvas.focus({ preventScroll: true }); });
+  window.addEventListener('blur', pause);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  window.addEventListener('resize', resize);
+  window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  /* ---------- Boot ---------- */
+  setMuted(muted);
+  resize();
+  reset();
+  showOverlay('ready');
+  window.focus();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

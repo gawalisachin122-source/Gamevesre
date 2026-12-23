@@ -1,0 +1,266 @@
+{
+  "games": [
+    {
+      "id": "neon-dodge",
+      "title": "Neon Dodge",
+      "category": "Reflex",
+      "description": "Weave through falling neon shards and chain violet orbs for a score multiplier.",
+      "file": "neon-dodge.html",
+      "status": "live",
+      "featured": true,
+      "added": "2026-12-18",
+      "accent": "cyan",
+      "art": "dodge",
+      "input": "Keyboard · Mouse · Touch",
+      "keywords": [
+        "dodge",
+        "shards",
+        "survival",
+        "neon",
+        "arcade",
+        "endless"
+      ],
+      "controls": [
+        {
+          "keys": [
+            "W",
+            "A",
+            "S",
+            "D"
+          ],
+          "label": "Move your ship"
+        },
+        {
+          "keys": [
+            "←",
+            "↑",
+            "↓",
+            "→"
+          ],
+          "label": "Move (alternative)"
+        },
+        {
+          "keys": [
+            "Mouse"
+          ],
+          "label": "Ship follows your cursor"
+        },
+        {
+          "keys": [
+            "Touch"
+          ],
+          "label": "Drag anywhere to steer"
+        },
+        {
+          "keys": [
+            "P"
+          ],
+          "label": "Pause / resume"
+        }
+      ],
+      "tips": [
+        "Stay near the lower-middle of the screen so you have room to dodge in both directions.",
+        "Violet orbs expire after a few seconds — grab them only when the path is clear.",
+        "Each orb raises your multiplier up to ×5. Getting hit resets it.",
+        "You have three shields. A hit grants a short window of invulnerability — use it to escape.",
+        "Speed ramps up for about 90 seconds, then holds steady. Stay calm once it peaks."
+      ]
+    },
+    {
+      "id": "neon-runner",
+      "title": "Neon Runner",
+      "category": "Arcade",
+      "description": "A fast neon endless runner. Jump, duck, collect coins and grab shields.",
+      "file": "neon-runner.html",
+      "status": "live",
+      "featured": false,
+      "added": "2026-12-22",
+      "accent": "cyan",
+      "art": "grid",
+      "input": "Keyboard · Mouse · Touch",
+      "keywords": [
+        "runner",
+        "endless",
+        "jump",
+        "duck",
+        "coins",
+        "shield",
+        "neon"
+      ],
+      "controls": [
+        {
+          "keys": [
+            "Space",
+            "↑",
+            "W"
+          ],
+          "label": "Jump (press again in mid-air to double jump)"
+        },
+        {
+          "keys": [
+            "↓",
+            "S"
+          ],
+          "label": "Duck & fast fall"
+        },
+        {
+          "keys": [
+            "Click"
+          ],
+          "label": "Click to jump"
+        },
+        {
+          "keys": [
+            "Tap"
+          ],
+          "label": "Tap to jump (hold the left side or swipe down to duck)"
+        },
+        {
+          "keys": [
+            "P",
+            "Esc"
+          ],
+          "label": "Pause / resume"
+        },
+        {
+          "keys": [
+            "M"
+          ],
+          "label": "Mute sound"
+        }
+      ],
+      "tips": [
+        "You can jump twice: press jump again in mid-air to double jump over wide blocks and spike groups.",
+        "Drones appear from level 2. Duck (↓ / S, or hold the left side on mobile) to slide under them.",
+        "A shield absorbs one hit and gives you about a second of invulnerability.",
+        "Coins add bonus points and build a combo. A new level starts every 200 points and the game speeds up."
+      ]
+    },
+    {
+      "id": "pulse-runner",
+      "title": "Pulse Runner",
+      "category": "Reflex",
+      "description": "A one-button rhythm runner: jump every spike in time with the beat.",
+      "file": "pulse-runner.html",
+      "status": "live",
+      "featured": false,
+      "added": "2026-12-22",
+      "accent": "violet",
+      "art": "pulse",
+      "input": "Keyboard · Mouse · Touch",
+      "keywords": [
+        "rhythm",
+        "runner",
+        "beat",
+        "one button",
+        "music",
+        "jump",
+        "spikes"
+      ],
+      "controls": [
+        {
+          "keys": [
+            "Space"
+          ],
+          "label": "Jump"
+        },
+        {
+          "keys": [
+            "↑"
+          ],
+          "label": "Jump (alternative)"
+        },
+        {
+          "keys": [
+            "Tap"
+          ],
+          "label": "Tap anywhere to jump"
+        },
+        {
+          "keys": [
+            "P"
+          ],
+          "label": "Pause / resume"
+        },
+        {
+          "keys": [
+            "M"
+          ],
+          "label": "Mute sound"
+        }
+      ],
+      "tips": [
+        "Press when a spike reaches the faint dashed line next to your cube — that puts the top of your jump right over it.",
+        "PERFECT and GOOD jumps build a combo; every 4 in a row raises your multiplier, up to ×5.",
+        "A sloppy jump that still clears the spike scores a little but resets your combo.",
+        "Tempo climbs every 16 beats from 112 to 144 BPM and new spike patterns appear as it speeds up.",
+        "Sound on helps a lot. The kick drum is your metronome. Press M to mute."
+      ]
+    },
+    {
+      "id": "orbit-breaker",
+      "title": "Orbit Breaker",
+      "category": "Arcade",
+      "description": "Bend your shots around a glowing core and clear the ring in as few moves as you can.",
+      "file": "orbit-breaker.html",
+      "status": "soon",
+      "featured": false,
+      "added": "2027-02-05",
+      "accent": "cyan",
+      "art": "orbit",
+      "input": "Mouse · Touch",
+      "keywords": [
+        "breakout",
+        "orbit",
+        "physics",
+        "puzzle"
+      ],
+      "controls": [],
+      "tips": []
+    },
+    {
+      "id": "shard-siege",
+      "title": "Shard Siege",
+      "category": "Action",
+      "description": "Hold the line against waves of crystalline invaders in a compact top-down defense.",
+      "file": "shard-siege.html",
+      "status": "soon",
+      "featured": false,
+      "added": "2027-02-26",
+      "accent": "violet",
+      "art": "scan",
+      "input": "Keyboard · Mouse",
+      "keywords": [
+        "defense",
+        "waves",
+        "shooter",
+        "top-down"
+      ],
+      "controls": [],
+      "tips": []
+    }
+  ],
+  "updates": [
+    {
+      "date": "2026-12-22",
+      "title": "Pulse Runner released",
+      "text": "A one-button rhythm runner with a built-in synth soundtrack. Jump on the beat to build combos."
+    },
+    {
+      "date": "2026-12-20",
+      "title": "Gamevesre portal is live",
+      "text": "A clean new catalog, instant search and a full-screen player built for desktop and mobile."
+    },
+    {
+      "date": "2026-12-18",
+      "title": "Neon Dodge released",
+      "text": "Our first reflex arcade game: dodge shards, chain orbs and chase a personal best."
+    },
+    {
+      "date": "Early 2027",
+      "title": "Two new games in development",
+      "text": "Orbit Breaker and Shard Siege are being tuned for short, replayable sessions.",
+      "next": true
+    }
+  ]
+}
